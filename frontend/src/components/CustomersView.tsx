@@ -161,8 +161,16 @@ export const CustomersView: React.FC = () => {
                           Doc: {c.document_number}
                         </span>
                       </div>
-                      <span className="text-xs text-on-surface-variant">
-                        📞 {c.phone || 'Sin teléfono'} • 📍 {c.address || 'Sin dirección'}
+                      <span className="text-xs text-on-surface-variant flex items-center gap-2 mt-0.5">
+                        <span className="flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">call</span>
+                          <span>{c.phone || 'Sin teléfono'}</span>
+                        </span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">location_on</span>
+                          <span>{c.address || 'Sin dirección'}</span>
+                        </span>
                       </span>
                     </div>
                   </div>
@@ -197,7 +205,7 @@ export const CustomersView: React.FC = () => {
                 onClick={() => setIsModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
               >
-                ✕
+                <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
 

@@ -167,7 +167,7 @@ export const UsersView: React.FC = () => {
                 onClick={() => setIsModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
               >
-                ✕
+                <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
 

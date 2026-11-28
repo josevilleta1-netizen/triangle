@@ -246,7 +246,9 @@ export const PosTerminalView: React.FC = () => {
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xl">{p.category.icon || '🏷️'}</span>
+                    <span className="material-symbols-outlined text-primary text-[22px]">
+                      {p.category.icon && !/[\uD800-\uDFFF]/.test(p.category.icon) ? p.category.icon : 'category'}
+                    </span>
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         isOutOfStock
@@ -420,25 +422,26 @@ export const PosTerminalView: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
-                      { id: 'EFECTIVO', label: '💵 Efectivo' },
-                      { id: 'NEQUI', label: '📱 Nequi' },
-                      { id: 'DAVIPLATA', label: '📱 Daviplata' },
-                      { id: 'TARJETA_DEBITO', label: '💳 Débito' },
-                      { id: 'TARJETA_CREDITO', label: '💳 Crédito' },
-                      { id: 'CREDITO_FIADO', label: '📝 Fiado' },
+                      { id: 'EFECTIVO', label: 'Efectivo', icon: 'payments' },
+                      { id: 'NEQUI', label: 'Nequi', icon: 'smartphone' },
+                      { id: 'DAVIPLATA', label: 'Daviplata', icon: 'phone_android' },
+                      { id: 'TARJETA_DEBITO', label: 'T. Débito', icon: 'credit_card' },
+                      { id: 'TARJETA_CREDITO', label: 'T. Crédito', icon: 'credit_score' },
+                      { id: 'CREDITO_FIADO', label: 'Crédito Fiado', icon: 'receipt_long' },
                     ] as const
                   ).map((m) => (
                     <button
                       key={m.id}
                       type="button"
                       onClick={() => setPaymentMethod(m.id)}
-                      className={`p-2.5 rounded-xl text-xs font-bold border transition-all ${
+                      className={`p-2.5 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
                         paymentMethod === m.id
                           ? 'bg-primary text-on-primary border-primary shadow-sm'
                           : 'bg-surface-container-low text-on-surface border-surface-container hover:bg-surface-container'
                       }`}
                     >
-                      {m.label}
+                      <span className="material-symbols-outlined text-[16px]">{m.icon}</span>
+                      <span>{m.label}</span>
                     </button>
                   ))}
                 </div>
@@ -467,8 +470,9 @@ export const PosTerminalView: React.FC = () => {
               )}
 
               {paymentMethod === 'CREDITO_FIADO' && !selectedCustomerId && (
-                <div className="p-3 rounded-xl bg-warning/10 text-warning text-xs font-bold">
-                  ⚠️ Debes seleccionar un cliente registrado para autorizar el fiado.
+                <div className="p-3 rounded-xl bg-warning/10 text-warning text-xs font-bold flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px]">warning</span>
+                  <span>Debes seleccionar un cliente registrado para autorizar el fiado.</span>
                 </div>
               )}
 

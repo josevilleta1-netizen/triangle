@@ -169,8 +169,9 @@ export const PqrsView: React.FC = () => {
                     <td className="py-3.5 px-4 text-on-surface max-w-xs">
                       <p className="line-clamp-2">{r.description}</p>
                       {r.resolution_notes && (
-                        <p className="text-[10px] text-success font-semibold mt-0.5">
-                          ✓ {r.resolution_notes}
+                        <p className="text-[10px] text-success font-semibold mt-0.5 flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[13px]">check_circle</span>
+                          <span>{r.resolution_notes}</span>
                         </p>
                       )}
                     </td>

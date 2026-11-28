@@ -604,7 +604,7 @@ export const CashRegisterView: React.FC = () => {
                 onClick={() => setCloseReport(null)}
                 className="w-7 h-7 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center"
               >
-                ✕
+                <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             </div>
 

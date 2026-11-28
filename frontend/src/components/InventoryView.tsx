@@ -262,7 +262,7 @@ export const InventoryView: React.FC = () => {
           <option value="">Todas las Categorías ({categories.length})</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.icon || '📁'} {c.name}
+              {c.name}
             </option>
           ))}
         </select>
@@ -324,7 +324,9 @@ export const InventoryView: React.FC = () => {
                     </td>
                     <td className="p-4">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-on-surface text-[11px] font-medium">
-                        <span>{p.category.icon || '📦'}</span>
+                        <span className="material-symbols-outlined text-[15px] text-primary">
+                          {p.category.icon && !/[\uD800-\uDFFF]/.test(p.category.icon) ? p.category.icon : 'category'}
+                        </span>
                         <span>{p.category.name}</span>
                       </span>
                     </td>
@@ -384,7 +386,7 @@ export const InventoryView: React.FC = () => {
                 onClick={() => setIsProductModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
               >
-                ✕
+                <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
 
@@ -411,7 +413,7 @@ export const InventoryView: React.FC = () => {
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.icon || '📁'} {c.name}
+                        {c.name}
                       </option>
                     ))}
                   </select>
@@ -597,7 +599,7 @@ export const InventoryView: React.FC = () => {
                 onClick={() => setIsCategoryModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
               >
-                ✕
+                <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
 
@@ -624,11 +626,11 @@ export const InventoryView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
-                  Icono o Emoji Representativo
+                  Nombre del Icono Material Symbols
                 </label>
                 <input
                   type="text"
-                  placeholder="🥛 o category"
+                  placeholder="ej. local_cafe, inventory, shopping_basket"
                   value={cIcon}
                   onChange={(e) => setCIcon(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
@@ -666,7 +668,7 @@ export const InventoryView: React.FC = () => {
                 onClick={() => setAdjustModalProduct(null)}
                 className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
               >
-                ✕
+                <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
             <p className="text-xs text-on-surface-variant">

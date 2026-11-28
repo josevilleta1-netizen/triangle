@@ -362,9 +362,10 @@ export const PurchasesView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleRemoveItem(index)}
-                          className="text-danger hover:underline text-[11px]"
+                          className="text-danger hover:opacity-80 flex items-center justify-center p-1 rounded-full hover:bg-danger/10 transition-colors"
+                          title="Eliminar ítem"
                         >
-                          ✕
+                          <span className="material-symbols-outlined text-[16px]">delete</span>
                         </button>
                       </div>
                     </div>

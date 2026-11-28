@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { PosModule } from './pos/pos.module';
+import { CashModule } from './cash/cash.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { PosModule } from './pos/pos.module';
     AuthModule,
     CatalogModule,
     PosModule,
+    CashModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -21,19 +21,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleDemoFill = (role: 'admin' | 'cajero' | 'almacen') => {
-    if (role === 'admin') {
-      setUsernameOrEmail('admin@triangle.com');
-      setPassword('Admin123*');
-    } else if (role === 'cajero') {
-      setUsernameOrEmail('cajero@triangle.com');
-      setPassword('Admin123*');
-    } else {
-      setUsernameOrEmail('almacen@triangle.com');
-      setPassword('Admin123*');
-    }
-  };
-
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md bg-surface-container-lowest rounded-3xl shadow-cloud-ambient p-8 border border-surface-container/30">
@@ -101,32 +88,10 @@ export const LoginPage: React.FC = () => {
           </button>
         </form>
 
-        {/* Cuentas de Acceso Rápido Demo */}
-        <div className="mt-8 pt-6 border-t border-surface-container">
-          <p className="text-xs text-center font-bold text-on-surface-variant mb-3">Acceso Rápido de Prueba (Demo)</p>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleDemoFill('admin')}
-              className="px-2 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-on-surface transition-all text-center"
-            >
-              👑 Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemoFill('cajero')}
-              className="px-2 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-on-surface transition-all text-center"
-            >
-              🏷️ Cajero
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemoFill('almacen')}
-              className="px-2 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-on-surface transition-all text-center"
-            >
-              📦 Bodega
-            </button>
-          </div>
+        <div className="mt-8 pt-4 border-t border-surface-container text-center">
+          <p className="text-[11px] text-on-surface-variant font-medium">
+            Acceso seguro con credenciales de personal autorizado.
+          </p>
         </div>
       </div>
     </div>

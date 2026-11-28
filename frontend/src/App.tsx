@@ -11,6 +11,8 @@ import { ReportsView } from './components/ReportsView';
 import { PurchasesView } from './components/PurchasesView';
 import { EmployeesView } from './components/EmployeesView';
 import { PqrsView } from './components/PqrsView';
+import { UsersView } from './components/UsersView';
+import { CustomersView } from './components/CustomersView';
 
 function AppContent() {
   const { isAuthenticated, isLoading, isTerminalLocked } = useAuth();
@@ -40,9 +42,11 @@ function AppContent() {
         {currentView === 'dashboard' && <DashboardView onNavigate={setCurrentView} />}
         {currentView === 'inventory' && <InventoryView />}
         {currentView === 'pos' && <PosTerminalView />}
+        {currentView === 'customers' && <CustomersView />}
         {currentView === 'cash' && <CashRegisterView />}
         {currentView === 'reports' && <ReportsView />}
         {currentView === 'purchases' && <PurchasesView />}
+        {currentView === 'users' && <UsersView />}
         {currentView === 'employees' && <EmployeesView />}
         {currentView === 'pqrs' && <PqrsView />}
       </Shell>

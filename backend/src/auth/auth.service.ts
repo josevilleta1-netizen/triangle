@@ -146,4 +146,72 @@ export class AuthService {
       hasPinConfigured: Boolean(user.pos_pin_hash),
     };
   }
+
+  // ==========================================
+  // GESTIÓN DE USUARIOS
+  // ==========================================
+  async findAllUsers() {
+    const users = await this.prisma.users.findMany({
+      orderBy: { created_at: 'asc' },
+      include: {
+        roles: true,
+      },
+    });
+
+    return users.map((u) => ({
+      id: u.id,
+      email: u.email,
+      username: u.username,
+      fullName: u.full_name,
+      role: u.role_id,
+      roleName: u.roles.name,
+      isActive: u.is_active,
+      hasPinConfigured: Boolean(u.pos_pin_hash),
+      createdAt: u.created_at,
+    }));
+  }
+
+  async createUser(dto: any) {
+    const existing = await this.prisma.users.findFirst({
+      where: {
+        OR: [
+          { email: dto.email.toLowerCase() },
+          { username: dto.username.toLowerCase() },
+        ],
+      },
+    });
+
+    if (existing) {
+      throw new ForbiddenException('El correo o el nombre de usuario ya se encuentra registrado');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const pinHash = dto.posPin ? await bcrypt.hash(dto.posPin, 10) : null;
+
+    const newUser = await this.prisma.users.create({
+      data: {
+        email: dto.email.toLowerCase(),
+        username: dto.username.toLowerCase(),
+        full_name: dto.fullName,
+        password_hash: passwordHash,
+        pos_pin_hash: pinHash,
+        role_id: dto.roleId,
+      },
+      include: {
+        roles: true,
+      },
+    });
+
+    return {
+      id: newUser.id,
+      email: newUser.email,
+      username: newUser.username,
+      fullName: newUser.full_name,
+      role: newUser.role_id,
+      roleName: newUser.roles.name,
+      isActive: newUser.is_active,
+      hasPinConfigured: Boolean(newUser.pos_pin_hash),
+      createdAt: newUser.created_at,
+    };
+  }
 }

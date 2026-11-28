@@ -13,9 +13,11 @@ const NAV_ITEMS: NavigationItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', roles: ['ADMINISTRADOR', 'CAJERO', 'ALMACENISTA'] },
   { id: 'pos', label: 'Punto de Venta', icon: 'point_of_sale', shortcut: 'F2', roles: ['ADMINISTRADOR', 'CAJERO'] },
   { id: 'inventory', label: 'Inventario', icon: 'inventory_2', roles: ['ADMINISTRADOR', 'ALMACENISTA'] },
+  { id: 'customers', label: 'Clientes y Fiados', icon: 'groups', roles: ['ADMINISTRADOR', 'CAJERO'] },
   { id: 'cash', label: 'Caja y Turnos', icon: 'payments', roles: ['ADMINISTRADOR', 'CAJERO'] },
   { id: 'purchases', label: 'Compras', icon: 'shopping_bag', roles: ['ADMINISTRADOR', 'ALMACENISTA'] },
   { id: 'reports', label: 'Reportes', icon: 'monitoring', roles: ['ADMINISTRADOR'] },
+  { id: 'users', label: 'Usuarios y Roles', icon: 'manage_accounts', roles: ['ADMINISTRADOR'] },
   { id: 'employees', label: 'Personal', icon: 'badge', roles: ['ADMINISTRADOR'] },
   { id: 'pqrs', label: 'Atención PQRS', icon: 'support_agent', roles: ['ADMINISTRADOR', 'CAJERO'] },
 ];

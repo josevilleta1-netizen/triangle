@@ -13,6 +13,30 @@ export const InventoryView: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [showOnlyAlerts, setShowOnlyAlerts] = useState<boolean>(false);
 
+  // Modal Crear Producto
+  const [isProductModalOpen, setIsProductModalOpen] = useState<boolean>(false);
+  const [pCategoryId, setPCategoryId] = useState<string>('');
+  const [pSku, setPSku] = useState<string>('');
+  const [pBarcode, setPBarcode] = useState<string>('');
+  const [pName, setPName] = useState<string>('');
+  const [pDescription, setPDescription] = useState<string>('');
+  const [pUnit, setPUnit] = useState<string>('UNIDAD');
+  const [pCostPrice, setPCostPrice] = useState<number>(0);
+  const [pSalePrice, setPSalePrice] = useState<number>(0);
+  const [pTaxRate, setPTaxRate] = useState<number>(0);
+  const [pMinStock, setPMinStock] = useState<number>(5);
+  const [pLocationShelf, setPLocationShelf] = useState<string>('');
+  const [pInitialStock, setPInitialStock] = useState<number>(0);
+  const [productSubmitting, setProductSubmitting] = useState<boolean>(false);
+  const [productError, setProductError] = useState<string | null>(null);
+
+  // Modal Crear Categoría
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState<boolean>(false);
+  const [cName, setCName] = useState<string>('');
+  const [cIcon, setCIcon] = useState<string>('category');
+  const [categorySubmitting, setCategorySubmitting] = useState<boolean>(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+
   // Modal de ajuste
   const [adjustModalProduct, setAdjustModalProduct] = useState<Product | null>(null);
   const [adjustQty, setAdjustQty] = useState<number>(0);
@@ -35,6 +59,9 @@ export const InventoryView: React.FC = () => {
       setProducts(prodsData);
       setCategories(catsData);
       setAlerts(alertsData);
+      if (catsData.length > 0 && !pCategoryId) {
+        setPCategoryId(catsData[0].id);
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -45,6 +72,75 @@ export const InventoryView: React.FC = () => {
   useEffect(() => {
     loadData();
   }, [token]);
+
+  const handleCreateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+
+    try {
+      setProductSubmitting(true);
+      setProductError(null);
+      await apiClient.post(
+        '/catalog/products',
+        {
+          categoryId: pCategoryId,
+          sku: pSku,
+          barcode: pBarcode || undefined,
+          name: pName,
+          description: pDescription || undefined,
+          unitOfMeasure: pUnit,
+          costPrice: Number(pCostPrice),
+          salePrice: Number(pSalePrice),
+          taxRate: Number(pTaxRate),
+          minStock: Number(pMinStock),
+          locationShelf: pLocationShelf || undefined,
+          initialStock: Number(pInitialStock) || 0,
+        },
+        token,
+      );
+
+      setIsProductModalOpen(false);
+      setPSku('');
+      setPBarcode('');
+      setPName('');
+      setPDescription('');
+      setPCostPrice(0);
+      setPSalePrice(0);
+      setPInitialStock(0);
+      await loadData();
+    } catch (err: any) {
+      setProductError(err.message || 'Error al crear producto');
+    } finally {
+      setProductSubmitting(false);
+    }
+  };
+
+  const handleCreateCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+
+    try {
+      setCategorySubmitting(true);
+      setCategoryError(null);
+      await apiClient.post(
+        '/catalog/categories',
+        {
+          name: cName,
+          icon: cIcon || 'category',
+        },
+        token,
+      );
+
+      setIsCategoryModalOpen(false);
+      setCName('');
+      setCIcon('category');
+      await loadData();
+    } catch (err: any) {
+      setCategoryError(err.message || 'Error al crear categoría');
+    } finally {
+      setCategorySubmitting(false);
+    }
+  };
 
   const handleAdjustSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,7 +183,7 @@ export const InventoryView: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto">
-      {/* Encabezado y Métricas Rápidas */}
+      {/* Encabezado y Acciones */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold text-primary uppercase tracking-wider">
@@ -97,24 +193,28 @@ export const InventoryView: React.FC = () => {
             Inventario de Productos
           </h1>
           <p className="text-xs text-on-surface-variant font-medium mt-0.5">
-            Sede Chapinero • Gestión de lotes, semáforo de existencias y costos
+            Crea categorías, registra productos y gestiona existencias con semáforo preventivo
           </p>
         </div>
 
-        {/* Tarjetas de Alerta de Existencias y Vencimiento */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowOnlyAlerts(!showOnlyAlerts)}
-            className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 text-xs font-bold transition-all border ${
-              showOnlyAlerts
-                ? 'bg-danger text-white border-danger shadow-md shadow-danger/20'
-                : 'bg-surface-container-low text-on-surface border-surface-container hover:bg-surface-container'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[18px]">notifications_active</span>
-            <span>Alertas ({alerts?.expiringCount || 0} vencimientos, {alerts?.lowStockCount || 0} stock bajo)</span>
-          </button>
-        </div>
+        {canManage && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsCategoryModalOpen(true)}
+              className="px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-bold transition-all flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[18px]">bookmark_add</span>
+              <span>Nueva Categoría</span>
+            </button>
+            <button
+              onClick={() => setIsProductModalOpen(true)}
+              className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px]">add_box</span>
+              <span>Crear Producto</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Alerta Destacada de Lotes Críticos */}
@@ -139,169 +239,449 @@ export const InventoryView: React.FC = () => {
         </div>
       )}
 
-      {/* Barra de Filtros, Búsqueda y Categorías */}
-      <div className="flex flex-col md:flex-row items-center gap-4 bg-surface-container-lowest p-4 rounded-3xl shadow-cloud-ambient border border-surface-container/30">
+      {/* Barra de Filtros */}
+      <div className="flex flex-col md:flex-row items-center gap-3 bg-surface-container-lowest p-4 rounded-3xl shadow-cloud-ambient border border-surface-container/30">
         <div className="relative flex-1 w-full">
-          <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">
+          <span className="material-symbols-outlined absolute left-3.5 top-2.5 text-on-surface-variant text-[18px]">
             search
           </span>
           <input
             type="text"
+            placeholder="Buscar por nombre, código de barras o SKU..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre, SKU o código de barras (EAN-13)..."
-            className="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+            className="w-full pl-10 pr-4 py-2 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-          <button
-            onClick={() => setSelectedCategory('')}
-            className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-              selectedCategory === ''
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-            }`}
-          >
-            Todas ({products.length})
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                selectedCategory === cat.id
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-              }`}
-            >
-              <span>{cat.icon || '🏷️'}</span>
-              <span>{cat.name}</span>
-            </button>
+        <select
+          value={selectedCategory}
+          onChange={(e) => setSelectedCategory(e.target.value)}
+          className="px-4 py-2 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 w-full md:w-auto"
+        >
+          <option value="">Todas las Categorías ({categories.length})</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.icon || '📁'} {c.name}
+            </option>
           ))}
-        </div>
+        </select>
+
+        <button
+          onClick={() => setShowOnlyAlerts(!showOnlyAlerts)}
+          className={`px-4 py-2 rounded-2xl flex items-center gap-1.5 text-xs font-bold transition-all border whitespace-nowrap ${
+            showOnlyAlerts
+              ? 'bg-danger text-white border-danger shadow-sm'
+              : 'bg-surface-container-low text-on-surface border-surface-container hover:bg-surface-container'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[16px]">notifications_active</span>
+          <span>Solo Alertas</span>
+        </button>
       </div>
 
-      {/* Tabla de Productos con Estilo Nórdico-Fintech */}
+      {/* Tabla de Productos */}
       <div className="bg-surface-container-lowest rounded-3xl shadow-cloud-ambient border border-surface-container/30 overflow-hidden">
         {loading ? (
           <div className="p-12 text-center text-xs font-bold text-on-surface-variant">
-            Cargando catálogo en tiempo real...
+            Cargando catálogo de productos...
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="p-12 text-center text-xs text-on-surface-variant">
-            No se encontraron productos coincidentes con los filtros seleccionados.
+          <div className="p-12 text-center text-xs text-on-surface-variant flex flex-col items-center gap-2">
+            <span className="material-symbols-outlined text-4xl text-on-surface-variant/40">inventory_2</span>
+            <span>No hay productos registrados en el inventario.</span>
+            {canManage && (
+              <span className="text-[11px] text-primary font-semibold">
+                Haz clic en "Crear Producto" para agregar el primero.
+              </span>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-container-low border-b border-surface-container text-on-surface-variant uppercase font-bold text-[11px] tracking-wider">
+              <thead className="bg-surface-container-low/60 text-on-surface-variant uppercase text-[10px] font-bold border-b border-surface-container">
                 <tr>
-                  <th className="py-3.5 px-6">Producto</th>
-                  <th className="py-3.5 px-4">Categoría</th>
-                  <th className="py-3.5 px-4">Precio Costo</th>
-                  <th className="py-3.5 px-4">Precio Venta</th>
-                  <th className="py-3.5 px-4">IVA</th>
-                  <th className="py-3.5 px-4 text-center">Stock Actual</th>
-                  <th className="py-3.5 px-4 text-center">Estado</th>
-                  {canManage && <th className="py-3.5 px-6 text-right">Acciones</th>}
+                  <th className="p-4">Producto / SKU</th>
+                  <th className="p-4">Categoría</th>
+                  <th className="p-4 text-right">Precio Costo</th>
+                  <th className="p-4 text-right">Precio Venta</th>
+                  <th className="p-4 text-center">IVA</th>
+                  <th className="p-4 text-center">Stock Actual</th>
+                  <th className="p-4 text-center">Estado</th>
+                  {canManage && <th className="p-4 text-right">Acción</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container">
-                {filteredProducts.map((p) => {
-                  return (
-                    <tr key={p.id} className="hover:bg-surface-container-low/50 transition-colors">
-                      <td className="py-4 px-6">
-                        <div className="flex flex-col">
-                          <span className="font-extrabold text-on-surface text-sm">{p.name}</span>
-                          <span className="text-[11px] text-on-surface-variant">
-                            SKU: {p.sku} {p.barcode && `• Barcode: ${p.barcode}`}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-4 px-4 font-semibold text-on-surface">
-                        <span className="mr-1">{p.category.icon}</span>
-                        {p.category.name}
-                      </td>
-                      <td className="py-4 px-4 font-medium text-on-surface-variant">
-                        $ {p.costPrice.toLocaleString('es-CO', { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="py-4 px-4 font-extrabold text-on-surface">
-                        $ {p.salePrice.toLocaleString('es-CO', { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="py-4 px-4">
-                        <span className="px-2 py-0.5 rounded-full bg-surface-container text-[10px] font-bold text-on-surface-variant">
-                          {p.taxRate}%
+                {filteredProducts.map((p) => (
+                  <tr key={p.id} className="hover:bg-surface-container-low/30 transition-colors">
+                    <td className="p-4">
+                      <div className="flex flex-col">
+                        <span className="font-bold text-on-surface text-sm">{p.name}</span>
+                        <span className="text-[10px] text-on-surface-variant font-mono">
+                          SKU: {p.sku} {p.barcode ? `• EAN: ${p.barcode}` : ''}
                         </span>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-on-surface text-[11px] font-medium">
+                        <span>{p.category.icon || '📦'}</span>
+                        <span>{p.category.name}</span>
+                      </span>
+                    </td>
+                    <td className="p-4 text-right font-medium text-on-surface-variant">
+                      ${p.costPrice.toLocaleString('es-CO')}
+                    </td>
+                    <td className="p-4 text-right font-bold text-on-surface">
+                      ${p.salePrice.toLocaleString('es-CO')}
+                    </td>
+                    <td className="p-4 text-center font-semibold text-on-surface-variant">
+                      {p.taxRate}%
+                    </td>
+                    <td className="p-4 text-center">
+                      <span className="font-black text-sm text-on-surface">
+                        {p.stock.current}
+                      </span>{' '}
+                      <span className="text-[10px] text-on-surface-variant">{p.unitOfMeasure}</span>
+                    </td>
+                    <td className="p-4 text-center">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          p.stock.status === 'NORMAL'
+                            ? 'bg-success/10 text-success'
+                            : p.stock.status === 'LOW'
+                            ? 'bg-warning/10 text-warning'
+                            : 'bg-danger/10 text-danger'
+                        }`}
+                      >
+                        {p.stock.status === 'NORMAL' ? 'Disponible' : p.stock.status === 'LOW' ? 'Bajo Stock' : 'Agotado'}
+                      </span>
+                    </td>
+                    {canManage && (
+                      <td className="p-4 text-right">
+                        <button
+                          onClick={() => setAdjustModalProduct(p)}
+                          className="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-bold transition-all"
+                        >
+                          Ajustar
+                        </button>
                       </td>
-                      <td className="py-4 px-4 text-center font-extrabold text-sm text-on-surface">
-                        {p.stock.current} <span className="text-[10px] font-normal text-on-surface-variant">{p.unitOfMeasure}</span>
-                      </td>
-                      <td className="py-4 px-4 text-center">
-                        {p.stock.status === 'NORMAL' && (
-                          <span className="px-2.5 py-1 rounded-full bg-success/10 text-success font-bold text-[11px] inline-flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-success"></span>
-                            Normal
-                          </span>
-                        )}
-                        {p.stock.status === 'LOW' && (
-                          <span className="px-2.5 py-1 rounded-full bg-warning/10 text-warning font-bold text-[11px] inline-flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-warning"></span>
-                            Bajo Stock
-                          </span>
-                        )}
-                        {p.stock.status === 'OUT_OF_STOCK' && (
-                          <span className="px-2.5 py-1 rounded-full bg-danger/10 text-danger font-bold text-[11px] inline-flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-danger"></span>
-                            Agotado
-                          </span>
-                        )}
-                      </td>
-                      {canManage && (
-                        <td className="py-4 px-6 text-right">
-                          <button
-                            onClick={() => {
-                              setAdjustModalProduct(p);
-                              setAdjustQty(0);
-                              setAdjustError(null);
-                            }}
-                            className="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-xs font-bold text-on-surface transition-all inline-flex items-center gap-1"
-                          >
-                            <span className="material-symbols-outlined text-[16px]">tune</span>
-                            <span>Ajustar</span>
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
+                    )}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         )}
       </div>
 
+      {/* Modal Crear Producto */}
+      {isProductModalOpen && (
+        <div className="fixed inset-0 z-50 bg-scrim/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-surface-container-lowest w-full max-w-2xl rounded-3xl p-6 shadow-cloud-ambient border border-surface-container/30 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-on-surface">Crear Nuevo Producto en Catálogo</h3>
+              <button
+                onClick={() => setIsProductModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+
+            {productError && (
+              <div className="mb-4 p-3 rounded-2xl bg-danger/10 border border-danger/20 text-danger text-xs font-semibold">
+                {productError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateProduct} className="flex flex-col gap-4">
+              <div>
+                <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                  Categoría
+                </label>
+                {categories.length === 0 ? (
+                  <div className="text-xs text-warning font-semibold p-2 bg-warning/10 rounded-xl">
+                    Primero debes crear al menos una categoría en el botón "Nueva Categoría".
+                  </div>
+                ) : (
+                  <select
+                    value={pCategoryId}
+                    onChange={(e) => setPCategoryId(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.icon || '📁'} {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                  Nombre del Producto
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="ej. Arroz Diana Tradicional 1kg"
+                  value={pName}
+                  onChange={(e) => setPName(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Código SKU
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="ABA-DIA-01"
+                    value={pSku}
+                    onChange={(e) => setPSku(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 uppercase"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Unidad de Medida
+                  </label>
+                  <select
+                    value={pUnit}
+                    onChange={(e) => setPUnit(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  >
+                    <option value="UNIDAD">Unidad</option>
+                    <option value="KILOGRAMO">Kilogramo (kg)</option>
+                    <option value="GRAMO">Gramo (g)</option>
+                    <option value="LITRO">Litro (L)</option>
+                    <option value="PAQUETE">Paquete</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                  Código de Barras (EAN-13 opcional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="7702002005678"
+                  value={pBarcode}
+                  onChange={(e) => setPBarcode(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 font-mono"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Precio de Costo ($)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="50"
+                    required
+                    value={pCostPrice}
+                    onChange={(e) => setPCostPrice(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Precio de Venta ($)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="50"
+                    required
+                    value={pSalePrice}
+                    onChange={(e) => setPSalePrice(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Tarifa IVA
+                  </label>
+                  <select
+                    value={pTaxRate}
+                    onChange={(e) => setPTaxRate(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  >
+                    <option value={0}>0% (Exento)</option>
+                    <option value={5}>5% (Canasta familiar)</option>
+                    <option value={19}>19% (General)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Stock Inicial
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={pInitialStock}
+                    onChange={(e) => setPInitialStock(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Stock Mínimo Alerta
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={pMinStock}
+                    onChange={(e) => setPMinStock(Number(e.target.value))}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Ubicación / Estante
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Pasillo A - Estante 2"
+                    value={pLocationShelf}
+                    onChange={(e) => setPLocationShelf(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 mt-4">
+                <button
+                  type="button"
+                  onClick={() => setIsProductModalOpen(false)}
+                  className="px-4 py-2 rounded-full text-xs font-bold text-on-surface-variant hover:bg-surface-container-low"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={productSubmitting || categories.length === 0}
+                  className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all disabled:opacity-50"
+                >
+                  {productSubmitting ? 'Guardando...' : 'Crear Producto'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Crear Categoría */}
+      {isCategoryModalOpen && (
+        <div className="fixed inset-0 z-50 bg-scrim/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-surface-container-lowest w-full max-w-md rounded-3xl p-6 shadow-cloud-ambient border border-surface-container/30">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-on-surface">Nueva Categoría de Catálogo</h3>
+              <button
+                onClick={() => setIsCategoryModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+
+            {categoryError && (
+              <div className="mb-4 p-3 rounded-2xl bg-danger/10 border border-danger/20 text-danger text-xs font-semibold">
+                {categoryError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateCategory} className="flex flex-col gap-4">
+              <div>
+                <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                  Nombre de la Categoría
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="ej. Lácteos & Huevos"
+                  value={cName}
+                  onChange={(e) => setCName(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                  Icono o Emoji Representativo
+                </label>
+                <input
+                  type="text"
+                  placeholder="🥛 o category"
+                  value={cIcon}
+                  onChange={(e) => setCIcon(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 mt-4">
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryModalOpen(false)}
+                  className="px-4 py-2 rounded-full text-xs font-bold text-on-surface-variant hover:bg-surface-container-low"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={categorySubmitting}
+                  className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all disabled:opacity-50"
+                >
+                  {categorySubmitting ? 'Guardando...' : 'Crear Categoría'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Modal de Ajuste de Stock */}
       {adjustModalProduct && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-surface-container-lowest rounded-3xl shadow-cloud-ambient p-6 border border-surface-container/30">
-            <h2 className="text-lg font-extrabold text-on-surface">Ajuste Manual de Inventario</h2>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              Producto: <strong className="text-on-surface">{adjustModalProduct.name}</strong>
-            </p>
-            <p className="text-[11px] text-primary font-bold mt-1">
-              Stock actual registrado: {adjustModalProduct.stock.current} {adjustModalProduct.unitOfMeasure}
+        <div className="fixed inset-0 z-50 bg-scrim/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-surface-container-lowest w-full max-w-md rounded-3xl p-6 shadow-cloud-ambient border border-surface-container/30">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-base font-bold text-on-surface">Ajuste Manual de Existencias</h3>
+              <button
+                onClick={() => setAdjustModalProduct(null)}
+                className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-xs text-on-surface-variant">
+              Producto: <strong>{adjustModalProduct.name}</strong> (Stock actual: {adjustModalProduct.stock.current})
             </p>
 
             {adjustError && (
-              <div className="mt-4 p-3 rounded-xl bg-danger/10 text-danger text-xs font-semibold">
+              <div className="mt-3 p-3 rounded-2xl bg-danger/10 border border-danger/20 text-danger text-xs font-semibold">
                 {adjustError}
               </div>
             )}
 
             <form onSubmit={handleAdjustSubmit} className="mt-4 flex flex-col gap-4">
               <div>
-                <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1.5">
                   Tipo de Ajuste
                 </label>
                 <select
@@ -315,8 +695,8 @@ export const InventoryView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1.5">
-                  Cantidad a Ajustar (Valor positivo suma, negativo resta)
+                <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1.5">
+                  Cantidad a Ajustar (+ suma, - resta)
                 </label>
                 <input
                   type="number"
@@ -334,14 +714,14 @@ export const InventoryView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1.5">
                   Motivo / Observación
                 </label>
                 <textarea
                   rows={2}
                   value={adjustNotes}
                   onChange={(e) => setAdjustNotes(e.target.value)}
-                  placeholder="ej. Merma por empaque roto en góndola..."
+                  placeholder="ej. Ajuste por conteo físico o empaque roto..."
                   className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               </div>

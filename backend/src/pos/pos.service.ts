@@ -337,4 +337,31 @@ export class PosService {
       orderBy: { full_name: 'asc' },
     });
   }
+
+  async createCustomer(dto: {
+    documentNumber: string;
+    fullName: string;
+    phone?: string;
+    address?: string;
+    creditLimit?: number;
+  }) {
+    const existing = await this.prisma.customers.findFirst({
+      where: { document_number: dto.documentNumber },
+    });
+
+    if (existing) {
+      throw new BadRequestException(`Ya existe un cliente con el documento ${dto.documentNumber}`);
+    }
+
+    return this.prisma.customers.create({
+      data: {
+        document_number: dto.documentNumber,
+        full_name: dto.fullName,
+        phone: dto.phone || null,
+        address: dto.address || null,
+        credit_limit: new Prisma.Decimal(dto.creditLimit || 0),
+        current_debt: new Prisma.Decimal(0),
+      },
+    });
+  }
 }

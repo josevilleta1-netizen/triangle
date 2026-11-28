@@ -42,4 +42,10 @@ export class PosController {
   async getCustomers() {
     return this.posService.getCustomers();
   }
+
+  @Post('customers')
+  @Roles('ADMINISTRADOR', 'CAJERO')
+  async createCustomer(@Body() dto: any) {
+    return this.posService.createCustomer(dto);
+  }
 }

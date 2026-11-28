@@ -1,8 +1,45 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { apiClient } from '../services/api';
+import { FinancialReports } from '../types/operations';
+import { ActiveCashSession } from '../types/cash';
+import { InventoryAlerts } from '../types/catalog';
 
 export const DashboardView: React.FC<{ onNavigate: (view: string) => void }> = ({ onNavigate }) => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const [financials, setFinancials] = useState<FinancialReports | null>(null);
+  const [activeSession, setActiveSession] = useState<ActiveCashSession | null>(null);
+  const [alerts, setAlerts] = useState<InventoryAlerts | null>(null);
+  const [, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (!token) return;
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true);
+        const [finData, cashData, alertData] = await Promise.all([
+          apiClient.get<FinancialReports>('/operations/reports/financial', token).catch(() => null),
+          apiClient.get<ActiveCashSession | null>('/cash/active-session', token).catch(() => null),
+          apiClient.get<InventoryAlerts>('/catalog/inventory/alerts', token).catch(() => null),
+        ]);
+        setFinancials(finData);
+        setActiveSession(cashData);
+        setAlerts(alertData);
+      } catch (err) {
+        console.error('Error fetching dashboard real metrics:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDashboardData();
+  }, [token]);
+
+  const totalSalesRevenue = financials?.totalRevenue ?? 0;
+  const totalSalesCount = financials?.totalSalesCount ?? 0;
+  const totalFiadoDebt = financials?.totalFiadoDebt ?? 0;
+  const debtorCount = financials?.debtors?.length ?? 0;
+  const expiringBatchCount = alerts?.expiringBatches?.length ?? 0;
+  const lowStockCount = alerts?.lowStockProducts?.length ?? 0;
 
   return (
     <div className="flex flex-col gap-8 max-w-7xl mx-auto">
@@ -18,31 +55,49 @@ export const DashboardView: React.FC<{ onNavigate: (view: string) => void }> = (
         </p>
       </div>
 
-      {/* KPI Cards Nórdico-Fintech */}
+      {/* KPI Cards Dinámicas y Conectadas a Datos Reales */}
       <section className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-surface-container-lowest p-6 rounded-3xl shadow-cloud-ambient flex flex-col justify-between border border-surface-container/30">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-on-surface-variant uppercase">Ventas del Día</span>
+            <span className="text-xs font-bold text-on-surface-variant uppercase">Ventas Brutas</span>
             <span className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">payments</span>
             </span>
           </div>
           <div className="mt-4">
-            <span className="text-2xl font-black text-on-surface tracking-tight">$ 0.00</span>
-            <p className="text-[11px] text-on-surface-variant mt-1">0 transacciones registradas</p>
+            <span className="text-2xl font-black text-on-surface tracking-tight">
+              ${totalSalesRevenue.toLocaleString('es-CO')}
+            </span>
+            <p className="text-[11px] text-on-surface-variant mt-1">
+              {totalSalesCount} transacciones registradas
+            </p>
           </div>
         </div>
 
         <div className="bg-surface-container-lowest p-6 rounded-3xl shadow-cloud-ambient flex flex-col justify-between border border-surface-container/30">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-on-surface-variant uppercase">Estado de Caja</span>
-            <span className="w-8 h-8 rounded-full bg-warning/10 text-warning flex items-center justify-center">
+            <span
+              className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                activeSession ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'
+              }`}
+            >
               <span className="material-symbols-outlined text-[18px]">point_of_sale</span>
             </span>
           </div>
           <div className="mt-4">
-            <span className="text-xl font-extrabold text-warning">Turno Cerrado</span>
-            <p className="text-[11px] text-on-surface-variant mt-1">Requiere apertura de caja</p>
+            <span
+              className={`text-xl font-extrabold ${
+                activeSession ? 'text-success' : 'text-warning'
+              }`}
+            >
+              {activeSession ? 'Turno Abierto' : 'Turno Cerrado'}
+            </span>
+            <p className="text-[11px] text-on-surface-variant mt-1">
+              {activeSession
+                ? `Caja: ${activeSession.cashRegister?.name || 'Principal'}`
+                : 'Requiere apertura de caja'}
+            </p>
           </div>
         </div>
 
@@ -54,8 +109,12 @@ export const DashboardView: React.FC<{ onNavigate: (view: string) => void }> = (
             </span>
           </div>
           <div className="mt-4">
-            <span className="text-2xl font-black text-danger tracking-tight">1</span>
-            <p className="text-[11px] text-on-surface-variant mt-1">Lote próximo a vencer (3 días)</p>
+            <span className="text-2xl font-black text-danger tracking-tight">
+              {expiringBatchCount + lowStockCount}
+            </span>
+            <p className="text-[11px] text-on-surface-variant mt-1">
+              {expiringBatchCount} vencimientos • {lowStockCount} bajo stock
+            </p>
           </div>
         </div>
 
@@ -67,8 +126,12 @@ export const DashboardView: React.FC<{ onNavigate: (view: string) => void }> = (
             </span>
           </div>
           <div className="mt-4">
-            <span className="text-2xl font-black text-on-surface tracking-tight">$ 35,000.00</span>
-            <p className="text-[11px] text-on-surface-variant mt-1">2 clientes con saldo pendiente</p>
+            <span className="text-2xl font-black text-on-surface tracking-tight">
+              ${totalFiadoDebt.toLocaleString('es-CO')}
+            </span>
+            <p className="text-[11px] text-on-surface-variant mt-1">
+              {debtorCount} clientes con saldo pendiente
+            </p>
           </div>
         </div>
       </section>

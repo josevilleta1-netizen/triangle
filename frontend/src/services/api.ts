@@ -38,4 +38,22 @@ export const apiClient = {
 
     return response.json();
   },
+
+  async patch<T>(endpoint: string, body: any, token: string): Promise<T> {
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.message || 'Error en la petición');
+    }
+
+    return response.json();
+  },
 };

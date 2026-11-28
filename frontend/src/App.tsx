@@ -7,6 +7,10 @@ import { DashboardView } from './components/DashboardView';
 import { InventoryView } from './components/InventoryView';
 import { PosTerminalView } from './components/PosTerminalView';
 import { CashRegisterView } from './components/CashRegisterView';
+import { ReportsView } from './components/ReportsView';
+import { PurchasesView } from './components/PurchasesView';
+import { EmployeesView } from './components/EmployeesView';
+import { PqrsView } from './components/PqrsView';
 
 function AppContent() {
   const { isAuthenticated, isLoading, isTerminalLocked } = useAuth();
@@ -37,17 +41,10 @@ function AppContent() {
         {currentView === 'inventory' && <InventoryView />}
         {currentView === 'pos' && <PosTerminalView />}
         {currentView === 'cash' && <CashRegisterView />}
-        {currentView !== 'dashboard' &&
-          currentView !== 'inventory' &&
-          currentView !== 'pos' &&
-          currentView !== 'cash' && (
-            <div className="bg-surface-container-lowest p-8 rounded-3xl shadow-cloud-ambient border border-surface-container/30">
-              <h2 className="text-xl font-extrabold text-on-surface capitalize">Módulo: {currentView}</h2>
-              <p className="text-xs text-on-surface-variant mt-1">
-                Este módulo se conectará en las fases posteriores (Fase 7: Reportes, Compras y RRHH).
-              </p>
-            </div>
-          )}
+        {currentView === 'reports' && <ReportsView />}
+        {currentView === 'purchases' && <PurchasesView />}
+        {currentView === 'employees' && <EmployeesView />}
+        {currentView === 'pqrs' && <PqrsView />}
       </Shell>
     </>
   );

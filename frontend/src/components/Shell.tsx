@@ -17,7 +17,7 @@ const NAV_ITEMS: NavigationItem[] = [
   { id: 'purchases', label: 'Compras', icon: 'shopping_bag', roles: ['ADMINISTRADOR', 'ALMACENISTA'] },
   { id: 'reports', label: 'Reportes', icon: 'monitoring', roles: ['ADMINISTRADOR'] },
   { id: 'employees', label: 'Personal', icon: 'badge', roles: ['ADMINISTRADOR'] },
-  { id: 'settings', label: 'Configuración', icon: 'settings', roles: ['ADMINISTRADOR'] },
+  { id: 'pqrs', label: 'Atención PQRS', icon: 'support_agent', roles: ['ADMINISTRADOR', 'CAJERO'] },
 ];
 
 export const Shell: React.FC<{

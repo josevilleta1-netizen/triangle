@@ -214,4 +214,56 @@ export class AuthService {
       createdAt: newUser.created_at,
     };
   }
+
+  async updateUser(id: string, dto: any) {
+    const existing = await this.prisma.users.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    if (dto.email && dto.email.toLowerCase() !== existing.email) {
+      const emailTaken = await this.prisma.users.findFirst({
+        where: { email: dto.email.toLowerCase(), NOT: { id } },
+      });
+      if (emailTaken) throw new ForbiddenException('El correo ya está en uso por otro usuario');
+    }
+
+    if (dto.username && dto.username.toLowerCase() !== existing.username) {
+      const userTaken = await this.prisma.users.findFirst({
+        where: { username: dto.username.toLowerCase(), NOT: { id } },
+      });
+      if (userTaken) throw new ForbiddenException('El nombre de usuario ya está en uso');
+    }
+
+    const data: any = {};
+    if (dto.email !== undefined) data.email = dto.email.toLowerCase();
+    if (dto.username !== undefined) data.username = dto.username.toLowerCase();
+    if (dto.fullName !== undefined) data.full_name = dto.fullName;
+    if (dto.roleId !== undefined) data.role_id = dto.roleId;
+    if (dto.isActive !== undefined) data.is_active = Boolean(dto.isActive);
+    if (dto.password && dto.password.trim().length > 0) {
+      data.password_hash = await bcrypt.hash(dto.password, 10);
+    }
+    if (dto.posPin && dto.posPin.trim().length === 4) {
+      data.pos_pin_hash = await bcrypt.hash(dto.posPin, 10);
+    }
+
+    const updated = await this.prisma.users.update({
+      where: { id },
+      data,
+      include: { roles: true },
+    });
+
+    return {
+      id: updated.id,
+      email: updated.email,
+      username: updated.username,
+      fullName: updated.full_name,
+      role: updated.role_id,
+      roleName: updated.roles.name,
+      isActive: updated.is_active,
+      hasPinConfigured: Boolean(updated.pos_pin_hash),
+      createdAt: updated.created_at,
+    };
+  }
 }

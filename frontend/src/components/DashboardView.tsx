@@ -229,13 +229,13 @@ export const DashboardView: React.FC<{ onNavigate: (view: string) => void }> = (
               {recentSales.map((s) => (
                 <div key={s.id} className="py-2.5 flex items-center justify-between text-xs">
                   <div>
-                    <span className="font-bold text-on-surface">Ticket #{s.receipt_number || s.id.slice(0, 8)}</span>
+                    <span className="font-bold text-on-surface">Ticket #{s.sale_number || s.id.slice(0, 8)}</span>
                     <span className="text-[10px] text-on-surface-variant ml-2">
                       {s.customers?.full_name || 'Consumidor Final'}
                     </span>
                   </div>
                   <span className="font-black text-on-surface">
-                    ${Number(s.total_amount).toLocaleString('es-CO')}
+                    ${Number(s.total ?? s.total_amount ?? 0).toLocaleString('es-CO')}
                   </span>
                 </div>
               ))}

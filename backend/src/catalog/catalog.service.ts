@@ -41,6 +41,20 @@ export class CatalogService {
     });
   }
 
+  async updateCategory(id: string, dto: Partial<CreateCategoryDto>) {
+    const existing = await this.prisma.categories.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Categoría no encontrada');
+    }
+    return this.prisma.categories.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.icon !== undefined && { icon: dto.icon }),
+      },
+    });
+  }
+
   // ==========================================
   // PRODUCTOS E INVENTARIO
   // ==========================================
@@ -215,6 +229,40 @@ export class CatalogService {
       }
 
       return product;
+    });
+  }
+
+  async updateProduct(id: string, dto: Partial<CreateProductDto>) {
+    const existing = await this.prisma.products.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Producto no encontrado');
+    }
+
+    if (dto.sku && dto.sku !== existing.sku) {
+      const skuTaken = await this.prisma.products.findUnique({ where: { sku: dto.sku } });
+      if (skuTaken) throw new ConflictException(`El SKU '${dto.sku}' ya está registrado`);
+    }
+
+    if (dto.barcode && dto.barcode !== existing.barcode) {
+      const barcodeTaken = await this.prisma.products.findFirst({ where: { barcode: dto.barcode } });
+      if (barcodeTaken) throw new ConflictException(`El código de barras '${dto.barcode}' ya está registrado`);
+    }
+
+    return this.prisma.products.update({
+      where: { id },
+      data: {
+        ...(dto.categoryId !== undefined && { category_id: dto.categoryId }),
+        ...(dto.sku !== undefined && { sku: dto.sku }),
+        ...(dto.barcode !== undefined && { barcode: dto.barcode || null }),
+        ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.description !== undefined && { description: dto.description || null }),
+        ...(dto.unitOfMeasure !== undefined && { unit_of_measure: dto.unitOfMeasure }),
+        ...(dto.costPrice !== undefined && { cost_price: new Prisma.Decimal(dto.costPrice) }),
+        ...(dto.salePrice !== undefined && { sale_price: new Prisma.Decimal(dto.salePrice) }),
+        ...(dto.taxRate !== undefined && { tax_rate: new Prisma.Decimal(dto.taxRate) }),
+        ...(dto.minStock !== undefined && { min_stock: new Prisma.Decimal(dto.minStock) }),
+        ...(dto.locationShelf !== undefined && { location_shelf: dto.locationShelf || null }),
+      },
     });
   }
 

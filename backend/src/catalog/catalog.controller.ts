@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
   Query,
   Param,
@@ -34,6 +35,12 @@ export class CatalogController {
     return this.catalogService.createCategory(dto);
   }
 
+  @Patch('categories/:id')
+  @Roles('ADMINISTRADOR', 'ALMACENISTA')
+  async updateCategory(@Param('id') id: string, @Body() dto: Partial<CreateCategoryDto>) {
+    return this.catalogService.updateCategory(id, dto);
+  }
+
   // Productos
   @Get('products')
   async getProducts(
@@ -57,6 +64,12 @@ export class CatalogController {
   @Roles('ADMINISTRADOR', 'ALMACENISTA')
   async createProduct(@Body() dto: CreateProductDto, @CurrentUser('id') userId: string) {
     return this.catalogService.createProduct(dto, userId);
+  }
+
+  @Patch('products/:id')
+  @Roles('ADMINISTRADOR', 'ALMACENISTA')
+  async updateProduct(@Param('id') id: string, @Body() dto: Partial<CreateProductDto>) {
+    return this.catalogService.updateProduct(id, dto);
   }
 
   // Ajustes de inventario

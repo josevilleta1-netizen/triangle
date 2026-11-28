@@ -13,25 +13,27 @@ export const InventoryView: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [showOnlyAlerts, setShowOnlyAlerts] = useState<boolean>(false);
 
-  // Modal Crear Producto
+  // Modal Crear / Editar Producto
   const [isProductModalOpen, setIsProductModalOpen] = useState<boolean>(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [pCategoryId, setPCategoryId] = useState<string>('');
   const [pSku, setPSku] = useState<string>('');
   const [pBarcode, setPBarcode] = useState<string>('');
   const [pName, setPName] = useState<string>('');
   const [pDescription, setPDescription] = useState<string>('');
   const [pUnit, setPUnit] = useState<string>('UNIDAD');
-  const [pCostPrice, setPCostPrice] = useState<number>(0);
-  const [pSalePrice, setPSalePrice] = useState<number>(0);
+  const [pCostPrice, setPCostPrice] = useState<string>('');
+  const [pSalePrice, setPSalePrice] = useState<string>('');
   const [pTaxRate, setPTaxRate] = useState<number>(0);
-  const [pMinStock, setPMinStock] = useState<number>(5);
+  const [pMinStock, setPMinStock] = useState<string>('5');
   const [pLocationShelf, setPLocationShelf] = useState<string>('');
-  const [pInitialStock, setPInitialStock] = useState<number>(0);
+  const [pInitialStock, setPInitialStock] = useState<string>('');
   const [productSubmitting, setProductSubmitting] = useState<boolean>(false);
   const [productError, setProductError] = useState<string | null>(null);
 
-  // Modal Crear Categoría
+  // Modal Crear / Editar Categoría
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState<boolean>(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [cName, setCName] = useState<string>('');
   const [cIcon, setCIcon] = useState<string>('category');
   const [categorySubmitting, setCategorySubmitting] = useState<boolean>(false);
@@ -39,7 +41,7 @@ export const InventoryView: React.FC = () => {
 
   // Modal de ajuste
   const [adjustModalProduct, setAdjustModalProduct] = useState<Product | null>(null);
-  const [adjustQty, setAdjustQty] = useState<number>(0);
+  const [adjustQty, setAdjustQty] = useState<string>('');
   const [adjustType, setAdjustType] = useState<'AJUSTE_CONTEO' | 'AJUSTE_MERMA_VENCIMIENTO'>('AJUSTE_CONTEO');
   const [adjustNotes, setAdjustNotes] = useState<string>('');
   const [adjustSubmitting, setAdjustSubmitting] = useState<boolean>(false);
@@ -73,70 +75,122 @@ export const InventoryView: React.FC = () => {
     loadData();
   }, [token]);
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
+  const openCreateProductModal = () => {
+    setEditingProduct(null);
+    setPSku('');
+    setPBarcode('');
+    setPName('');
+    setPDescription('');
+    setPUnit('UNIDAD');
+    setPCostPrice('');
+    setPSalePrice('');
+    setPTaxRate(0);
+    setPMinStock('5');
+    setPLocationShelf('');
+    setPInitialStock('');
+    setProductError(null);
+    if (categories.length > 0 && !pCategoryId) {
+      setPCategoryId(categories[0].id);
+    }
+    setIsProductModalOpen(true);
+  };
+
+  const openEditProductModal = (p: Product) => {
+    setEditingProduct(p);
+    setPCategoryId(p.category.id);
+    setPSku(p.sku);
+    setPBarcode(p.barcode || '');
+    setPName(p.name);
+    setPDescription(p.description || '');
+    setPUnit(p.unitOfMeasure || 'UNIDAD');
+    setPCostPrice(String(p.costPrice));
+    setPSalePrice(String(p.salePrice));
+    setPTaxRate(p.taxRate);
+    setPMinStock(String(p.minStock));
+    setPLocationShelf(p.locationShelf || '');
+    setPInitialStock('');
+    setProductError(null);
+    setIsProductModalOpen(true);
+  };
+
+  const handleCreateOrUpdateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
 
     try {
       setProductSubmitting(true);
       setProductError(null);
-      await apiClient.post(
-        '/catalog/products',
-        {
-          categoryId: pCategoryId,
-          sku: pSku,
-          barcode: pBarcode || undefined,
-          name: pName,
-          description: pDescription || undefined,
-          unitOfMeasure: pUnit,
-          costPrice: Number(pCostPrice),
-          salePrice: Number(pSalePrice),
-          taxRate: Number(pTaxRate),
-          minStock: Number(pMinStock),
-          locationShelf: pLocationShelf || undefined,
-          initialStock: Number(pInitialStock) || 0,
-        },
-        token,
-      );
+      const payload: any = {
+        categoryId: pCategoryId,
+        sku: pSku,
+        barcode: pBarcode || undefined,
+        name: pName,
+        description: pDescription || undefined,
+        unitOfMeasure: pUnit,
+        costPrice: Number(pCostPrice) || 0,
+        salePrice: Number(pSalePrice) || 0,
+        taxRate: Number(pTaxRate),
+        minStock: Number(pMinStock) || 0,
+        locationShelf: pLocationShelf || undefined,
+      };
+
+      if (editingProduct) {
+        await apiClient.patch(`/catalog/products/${editingProduct.id}`, payload, token);
+      } else {
+        payload.initialStock = Number(pInitialStock) || 0;
+        await apiClient.post('/catalog/products', payload, token);
+      }
 
       setIsProductModalOpen(false);
-      setPSku('');
-      setPBarcode('');
-      setPName('');
-      setPDescription('');
-      setPCostPrice(0);
-      setPSalePrice(0);
-      setPInitialStock(0);
       await loadData();
     } catch (err: any) {
-      setProductError(err.message || 'Error al crear producto');
+      setProductError(err.message || 'Error al guardar producto');
     } finally {
       setProductSubmitting(false);
     }
   };
 
-  const handleCreateCategory = async (e: React.FormEvent) => {
+  const openCreateCategoryModal = () => {
+    setEditingCategory(null);
+    setCName('');
+    setCIcon('category');
+    setCategoryError(null);
+    setIsCategoryModalOpen(true);
+  };
+
+  const openEditCategoryModal = (cat: Category) => {
+    setEditingCategory(cat);
+    setCName(cat.name);
+    setCIcon(cat.icon || 'category');
+    setCategoryError(null);
+    setIsCategoryModalOpen(true);
+  };
+
+  const handleCreateOrUpdateCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
 
     try {
       setCategorySubmitting(true);
       setCategoryError(null);
-      await apiClient.post(
-        '/catalog/categories',
-        {
-          name: cName,
-          icon: cIcon || 'category',
-        },
-        token,
-      );
+      if (editingCategory) {
+        await apiClient.patch(
+          `/catalog/categories/${editingCategory.id}`,
+          { name: cName, icon: cIcon || 'category' },
+          token,
+        );
+      } else {
+        await apiClient.post(
+          '/catalog/categories',
+          { name: cName, icon: cIcon || 'category' },
+          token,
+        );
+      }
 
       setIsCategoryModalOpen(false);
-      setCName('');
-      setCIcon('category');
       await loadData();
     } catch (err: any) {
-      setCategoryError(err.message || 'Error al crear categoría');
+      setCategoryError(err.message || 'Error al guardar categoría');
     } finally {
       setCategorySubmitting(false);
     }
@@ -159,7 +213,7 @@ export const InventoryView: React.FC = () => {
         token,
       );
       setAdjustModalProduct(null);
-      setAdjustQty(0);
+      setAdjustQty('');
       setAdjustNotes('');
       await loadData();
     } catch (err: any) {
@@ -200,14 +254,14 @@ export const InventoryView: React.FC = () => {
         {canManage && (
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setIsCategoryModalOpen(true)}
+              onClick={openCreateCategoryModal}
               className="px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-bold transition-all flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-[18px]">bookmark_add</span>
               <span>Nueva Categoría</span>
             </button>
             <button
-              onClick={() => setIsProductModalOpen(true)}
+              onClick={openCreateProductModal}
               className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all flex items-center gap-2"
             >
               <span className="material-symbols-outlined text-[18px]">add_box</span>
@@ -266,6 +320,20 @@ export const InventoryView: React.FC = () => {
             </option>
           ))}
         </select>
+
+        {canManage && selectedCategory && (
+          <button
+            onClick={() => {
+              const cat = categories.find((c) => c.id === selectedCategory);
+              if (cat) openEditCategoryModal(cat);
+            }}
+            className="px-3 py-2 rounded-2xl bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap"
+            title="Editar categoría seleccionada"
+          >
+            <span className="material-symbols-outlined text-[16px]">edit</span>
+            <span>Editar Cat.</span>
+          </button>
+        )}
 
         <button
           onClick={() => setShowOnlyAlerts(!showOnlyAlerts)}
@@ -360,12 +428,22 @@ export const InventoryView: React.FC = () => {
                     </td>
                     {canManage && (
                       <td className="p-4 text-right">
-                        <button
-                          onClick={() => setAdjustModalProduct(p)}
-                          className="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-bold transition-all"
-                        >
-                          Ajustar
-                        </button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => openEditProductModal(p)}
+                            className="px-2.5 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-bold transition-all flex items-center gap-1"
+                            title="Editar producto"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">edit</span>
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            onClick={() => setAdjustModalProduct(p)}
+                            className="px-2.5 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-bold transition-all"
+                          >
+                            Ajustar
+                          </button>
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -376,12 +454,14 @@ export const InventoryView: React.FC = () => {
         )}
       </div>
 
-      {/* Modal Crear Producto */}
+      {/* Modal Crear / Editar Producto */}
       {isProductModalOpen && (
         <div className="fixed inset-0 z-50 bg-scrim/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-surface-container-lowest w-full max-w-2xl rounded-3xl p-6 shadow-cloud-ambient border border-surface-container/30 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-on-surface">Crear Nuevo Producto en Catálogo</h3>
+              <h3 className="text-lg font-bold text-on-surface">
+                {editingProduct ? 'Editar Producto' : 'Crear Nuevo Producto en Catálogo'}
+              </h3>
               <button
                 onClick={() => setIsProductModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
@@ -396,7 +476,7 @@ export const InventoryView: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleCreateProduct} className="flex flex-col gap-4">
+            <form onSubmit={handleCreateOrUpdateProduct} className="flex flex-col gap-4">
               <div>
                 <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
                   Categoría
@@ -488,10 +568,11 @@ export const InventoryView: React.FC = () => {
                   <input
                     type="number"
                     min="0"
-                    step="50"
+                    step="any"
                     required
+                    placeholder="0"
                     value={pCostPrice}
-                    onChange={(e) => setPCostPrice(Number(e.target.value))}
+                    onChange={(e) => setPCostPrice(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                 </div>
@@ -503,10 +584,11 @@ export const InventoryView: React.FC = () => {
                   <input
                     type="number"
                     min="0"
-                    step="50"
+                    step="any"
                     required
+                    placeholder="0"
                     value={pSalePrice}
-                    onChange={(e) => setPSalePrice(Number(e.target.value))}
+                    onChange={(e) => setPSalePrice(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 font-bold"
                   />
                 </div>
@@ -528,18 +610,22 @@ export const InventoryView: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
-                    Stock Inicial
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={pInitialStock}
-                    onChange={(e) => setPInitialStock(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  />
-                </div>
+                {!editingProduct && (
+                  <div>
+                    <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                      Stock Inicial
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      placeholder="0"
+                      value={pInitialStock}
+                      onChange={(e) => setPInitialStock(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
@@ -547,9 +633,11 @@ export const InventoryView: React.FC = () => {
                   </label>
                   <input
                     type="number"
-                    min="1"
+                    min="0"
+                    step="any"
+                    placeholder="5"
                     value={pMinStock}
-                    onChange={(e) => setPMinStock(Number(e.target.value))}
+                    onChange={(e) => setPMinStock(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                 </div>
@@ -581,7 +669,7 @@ export const InventoryView: React.FC = () => {
                   disabled={productSubmitting || categories.length === 0}
                   className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all disabled:opacity-50"
                 >
-                  {productSubmitting ? 'Guardando...' : 'Crear Producto'}
+                  {productSubmitting ? 'Guardando...' : editingProduct ? 'Guardar Cambios' : 'Crear Producto'}
                 </button>
               </div>
             </form>
@@ -594,7 +682,9 @@ export const InventoryView: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-scrim/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-surface-container-lowest w-full max-w-md rounded-3xl p-6 shadow-cloud-ambient border border-surface-container/30">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-on-surface">Nueva Categoría de Catálogo</h3>
+              <h3 className="text-lg font-bold text-on-surface">
+                {editingCategory ? 'Editar Categoría' : 'Nueva Categoría de Catálogo'}
+              </h3>
               <button
                 onClick={() => setIsCategoryModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
@@ -609,7 +699,7 @@ export const InventoryView: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleCreateCategory} className="flex flex-col gap-4">
+            <form onSubmit={handleCreateOrUpdateCategory} className="flex flex-col gap-4">
               <div>
                 <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
                   Nombre de la Categoría
@@ -650,7 +740,7 @@ export const InventoryView: React.FC = () => {
                   disabled={categorySubmitting}
                   className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all disabled:opacity-50"
                 >
-                  {categorySubmitting ? 'Guardando...' : 'Crear Categoría'}
+                  {categorySubmitting ? 'Guardando...' : editingCategory ? 'Guardar Cambios' : 'Crear Categoría'}
                 </button>
               </div>
             </form>
@@ -702,16 +792,16 @@ export const InventoryView: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  step="0.001"
+                  step="any"
                   required
                   value={adjustQty}
-                  onChange={(e) => setAdjustQty(parseFloat(e.target.value) || 0)}
+                  onChange={(e) => setAdjustQty(e.target.value)}
                   placeholder="ej. -2 o 5"
                   className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold"
                 />
                 <span className="text-[10px] text-on-surface-variant mt-1 block">
                   Nuevo stock proyectado:{' '}
-                  <strong>{adjustModalProduct.stock.current + Number(adjustQty)}</strong>
+                  <strong>{adjustModalProduct.stock.current + (Number(adjustQty) || 0)}</strong>
                 </span>
               </div>
 
@@ -738,7 +828,7 @@ export const InventoryView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={adjustSubmitting || adjustQty === 0}
+                  disabled={adjustSubmitting || !adjustQty || Number(adjustQty) === 0}
                   className="px-5 py-2 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all disabled:opacity-40"
                 >
                   {adjustSubmitting ? 'Guardando...' : 'Confirmar Ajuste'}

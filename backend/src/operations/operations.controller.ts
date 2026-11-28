@@ -42,6 +42,12 @@ export class OperationsController {
     return this.operationsService.createSupplier(dto);
   }
 
+  @Patch('suppliers/:id')
+  @Roles('ADMINISTRADOR', 'ALMACENISTA')
+  async updateSupplier(@Param('id') id: string, @Body() dto: Partial<CreateSupplierDto>) {
+    return this.operationsService.updateSupplier(id, dto);
+  }
+
   // 3. Compras
   @Get('purchases')
   @Roles('ADMINISTRADOR', 'ALMACENISTA')
@@ -69,6 +75,12 @@ export class OperationsController {
   @Roles('ADMINISTRADOR')
   async createEmployee(@Body() dto: CreateEmployeeDto) {
     return this.operationsService.createEmployee(dto);
+  }
+
+  @Patch('employees/:id')
+  @Roles('ADMINISTRADOR')
+  async updateEmployee(@Param('id') id: string, @Body() dto: Partial<CreateEmployeeDto>) {
+    return this.operationsService.updateEmployee(id, dto);
   }
 
   // 5. PQRS

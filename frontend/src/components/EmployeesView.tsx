@@ -8,13 +8,14 @@ export const EmployeesView: React.FC = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Modal Nuevo Empleado
+  // Modal Nuevo / Editar Empleado
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [docNumber, setDocNumber] = useState<string>('');
   const [fullName, setFullName] = useState<string>('');
   const [position, setPosition] = useState<string>('Cajero de Mostrador');
   const [phone, setPhone] = useState<string>('');
-  const [hireDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [hireDate, setHireDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [emergencyContact, setEmergencyContact] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +37,30 @@ export const EmployeesView: React.FC = () => {
     loadData();
   }, [token]);
 
+  const openCreateModal = () => {
+    setEditingEmployee(null);
+    setDocNumber('');
+    setFullName('');
+    setPosition('Cajero de Mostrador');
+    setPhone('');
+    setHireDate(new Date().toISOString().slice(0, 10));
+    setEmergencyContact('');
+    setError(null);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (emp: Employee) => {
+    setEditingEmployee(emp);
+    setDocNumber(emp.document_number);
+    setFullName(emp.full_name);
+    setPosition(emp.position);
+    setPhone(emp.phone);
+    setHireDate(new Date(emp.hire_date).toISOString().slice(0, 10));
+    setEmergencyContact(emp.emergency_contact || '');
+    setError(null);
+    setIsModalOpen(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
@@ -43,27 +68,24 @@ export const EmployeesView: React.FC = () => {
     try {
       setSubmitting(true);
       setError(null);
-      await apiClient.post(
-        '/operations/employees',
-        {
-          documentNumber: docNumber,
-          fullName,
-          position,
-          phone,
-          hireDate,
-          emergencyContact,
-        },
-        token,
-      );
+      const payload = {
+        documentNumber: docNumber,
+        fullName,
+        position,
+        phone,
+        hireDate,
+        emergencyContact,
+      };
+      if (editingEmployee) {
+        await apiClient.patch(`/operations/employees/${editingEmployee.id}`, payload, token);
+      } else {
+        await apiClient.post('/operations/employees', payload, token);
+      }
 
       setIsModalOpen(false);
-      setDocNumber('');
-      setFullName('');
-      setPhone('');
-      setEmergencyContact('');
       await loadData();
     } catch (err: any) {
-      setError(err.message || 'Error al registrar empleado');
+      setError(err.message || 'Error al guardar empleado');
     } finally {
       setSubmitting(false);
     }
@@ -85,7 +107,7 @@ export const EmployeesView: React.FC = () => {
         </div>
 
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={openCreateModal}
           className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all flex items-center gap-2"
         >
           <span className="material-symbols-outlined text-[18px]">person_add</span>
@@ -119,6 +141,7 @@ export const EmployeesView: React.FC = () => {
                   <th className="py-3 px-4">Teléfono</th>
                   <th className="py-3 px-4">Fecha Ingreso</th>
                   <th className="py-3 px-4">Contacto Emergencia</th>
+                  <th className="py-3 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container">
@@ -140,6 +163,15 @@ export const EmployeesView: React.FC = () => {
                     <td className="py-3.5 px-4 text-on-surface-variant">
                       {emp.emergency_contact || 'No especificado'}
                     </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <button
+                        onClick={() => openEditModal(emp)}
+                        className="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-bold transition-all inline-flex items-center gap-1"
+                      >
+                        <span className="material-symbols-outlined text-[14px]">edit</span>
+                        <span>Editar</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -152,7 +184,9 @@ export const EmployeesView: React.FC = () => {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-surface-container-lowest rounded-3xl shadow-cloud-ambient p-6 border border-surface-container/30">
-            <h2 className="text-lg font-extrabold text-on-surface">Nuevo Colaborador</h2>
+            <h2 className="text-lg font-extrabold text-on-surface">
+              {editingEmployee ? 'Editar Colaborador' : 'Nuevo Colaborador'}
+            </h2>
             <p className="text-xs text-on-surface-variant mt-0.5">
               Ingresa los datos del empleado para gestión de turnos y RRHH.
             </p>

@@ -16,10 +16,23 @@ export const PurchasesView: React.FC = () => {
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>('');
   const [invoiceNumber, setInvoiceNumber] = useState<string>('');
   const [selectedProductId, setSelectedProductId] = useState<string>('');
-  const [itemQuantity, setItemQuantity] = useState<number>(1);
-  const [itemUnitCost, setItemUnitCost] = useState<number>(0);
+  const [itemQuantity, setItemQuantity] = useState<string>('1');
+  const [itemUnitCost, setItemUnitCost] = useState<string>('');
   const [itemBatchNumber, setItemBatchNumber] = useState<string>('');
   const [itemExpirationDate, setItemExpirationDate] = useState<string>('');
+
+  // Modal Proveedor (Crear / Editar)
+  const [isSupplierModalOpen, setIsSupplierModalOpen] = useState<boolean>(false);
+  const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
+  const [supNit, setSupNit] = useState<string>('');
+  const [supName, setSupName] = useState<string>('');
+  const [supContact, setSupContact] = useState<string>('');
+  const [supPhone, setSupPhone] = useState<string>('');
+  const [supEmail, setSupEmail] = useState<string>('');
+  const [supVisitDays, setSupVisitDays] = useState<string>('');
+  const [supPaymentTerms, setSupPaymentTerms] = useState<string>('0');
+  const [supSubmitting, setSupSubmitting] = useState<boolean>(false);
+  const [supError, setSupError] = useState<string | null>(null);
   const [purchaseItems, setPurchaseItems] = useState<Array<{
     productId: string;
     productName: string;
@@ -49,7 +62,7 @@ export const PurchasesView: React.FC = () => {
       }
       if (prodsData.length > 0 && !selectedProductId) {
         setSelectedProductId(prodsData[0].id);
-        setItemUnitCost(prodsData[0].costPrice);
+        setItemUnitCost(String(prodsData[0].costPrice));
       }
     } catch (err) {
       console.error(err);
@@ -66,29 +79,86 @@ export const PurchasesView: React.FC = () => {
     setSelectedProductId(prodId);
     const prod = products.find((p) => p.id === prodId);
     if (prod) {
-      setItemUnitCost(prod.costPrice);
+      setItemUnitCost(String(prod.costPrice));
     }
   };
 
   const handleAddItem = () => {
     const prod = products.find((p) => p.id === selectedProductId);
-    if (!prod || itemQuantity <= 0 || itemUnitCost < 0) return;
+    const qtyNum = Number(itemQuantity);
+    const costNum = Number(itemUnitCost);
+    if (!prod || qtyNum <= 0 || costNum < 0 || isNaN(qtyNum) || isNaN(costNum)) return;
 
     setPurchaseItems((prev) => [
       ...prev,
       {
         productId: prod.id,
         productName: prod.name,
-        quantity: Number(itemQuantity),
-        unitCost: Number(itemUnitCost),
+        quantity: qtyNum,
+        unitCost: costNum,
         batchNumber: itemBatchNumber || undefined,
         expirationDate: itemExpirationDate || undefined,
       },
     ]);
 
-    setItemQuantity(1);
+    setItemQuantity('');
     setItemBatchNumber('');
     setItemExpirationDate('');
+  };
+
+  const openCreateSupplierModal = () => {
+    setEditingSupplier(null);
+    setSupNit('');
+    setSupName('');
+    setSupContact('');
+    setSupPhone('');
+    setSupEmail('');
+    setSupVisitDays('');
+    setSupPaymentTerms('0');
+    setSupError(null);
+    setIsSupplierModalOpen(true);
+  };
+
+  const openEditSupplierModal = (s: Supplier) => {
+    setEditingSupplier(s);
+    setSupNit(s.nit_or_id);
+    setSupName(s.company_name);
+    setSupContact(s.contact_name || '');
+    setSupPhone(s.phone);
+    setSupEmail(s.email || '');
+    setSupVisitDays(s.visit_days || '');
+    setSupPaymentTerms(String(s.payment_terms_days || 0));
+    setSupError(null);
+    setIsSupplierModalOpen(true);
+  };
+
+  const handleSupplierSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    try {
+      setSupSubmitting(true);
+      setSupError(null);
+      const payload = {
+        nitOrId: supNit,
+        companyName: supName,
+        contactName: supContact || undefined,
+        phone: supPhone,
+        email: supEmail || undefined,
+        visitDays: supVisitDays || undefined,
+        paymentTermsDays: Number(supPaymentTerms) || 0,
+      };
+      if (editingSupplier) {
+        await apiClient.patch(`/operations/suppliers/${editingSupplier.id}`, payload, token);
+      } else {
+        await apiClient.post('/operations/suppliers', payload, token);
+      }
+      setIsSupplierModalOpen(false);
+      await loadData();
+    } catch (err: any) {
+      setSupError(err.message || 'Error al guardar proveedor');
+    } finally {
+      setSupSubmitting(false);
+    }
   };
 
   const handleRemoveItem = (index: number) => {
@@ -148,13 +218,57 @@ export const PurchasesView: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all flex items-center gap-2"
-        >
-          <span className="material-symbols-outlined text-[18px]">add_shopping_cart</span>
-          <span>Registrar Factura de Compra</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={openCreateSupplierModal}
+            className="px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-bold transition-all flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[18px]">local_shipping</span>
+            <span>Nuevo Proveedor</span>
+          </button>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+            <span>Registrar Factura de Compra</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Directorio de Proveedores */}
+      <div className="bg-surface-container-lowest rounded-3xl shadow-cloud-ambient border border-surface-container/30 overflow-hidden">
+        <div className="p-4 border-b border-surface-container flex items-center justify-between">
+          <h3 className="text-xs font-bold text-on-surface uppercase">
+            Proveedores Registrados ({suppliers.length})
+          </h3>
+        </div>
+        {suppliers.length === 0 ? (
+          <div className="p-6 text-center text-xs text-on-surface-variant">
+            No hay proveedores registrados. Haz clic en "Nuevo Proveedor" para agregar uno.
+          </div>
+        ) : (
+          <div className="divide-y divide-surface-container">
+            {suppliers.map((s) => (
+              <div key={s.id} className="p-4 flex items-center justify-between hover:bg-surface-container-low/40 transition-colors">
+                <div>
+                  <span className="text-sm font-bold text-on-surface">{s.company_name}</span>
+                  <span className="text-[11px] text-on-surface-variant ml-2 font-mono">NIT: {s.nit_or_id}</span>
+                  <p className="text-xs text-on-surface-variant">
+                    {s.contact_name ? `${s.contact_name} • ` : ''}Tel: {s.phone} {s.visit_days ? `• Visita: ${s.visit_days}` : ''}
+                  </p>
+                </div>
+                <button
+                  onClick={() => openEditSupplierModal(s)}
+                  className="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-bold transition-all flex items-center gap-1"
+                >
+                  <span className="material-symbols-outlined text-[14px]">edit</span>
+                  <span>Editar</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Historial de Compras */}
@@ -286,9 +400,11 @@ export const PurchasesView: React.FC = () => {
                     </label>
                     <input
                       type="number"
-                      min="1"
+                      min="0"
+                      step="any"
+                      placeholder="1"
                       value={itemQuantity}
-                      onChange={(e) => setItemQuantity(parseFloat(e.target.value) || 1)}
+                      onChange={(e) => setItemQuantity(e.target.value)}
                       className="w-full px-2.5 py-1.5 rounded-xl bg-surface-container border border-surface-container text-xs text-on-surface font-bold"
                     />
                   </div>
@@ -300,8 +416,10 @@ export const PurchasesView: React.FC = () => {
                     <input
                       type="number"
                       min="0"
+                      step="any"
+                      placeholder="0"
                       value={itemUnitCost}
-                      onChange={(e) => setItemUnitCost(parseFloat(e.target.value) || 0)}
+                      onChange={(e) => setItemUnitCost(e.target.value)}
                       className="w-full px-2.5 py-1.5 rounded-xl bg-surface-container border border-surface-container text-xs text-on-surface font-bold"
                     />
                   </div>
@@ -391,6 +509,148 @@ export const PurchasesView: React.FC = () => {
                   className="px-6 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all disabled:opacity-40"
                 >
                   {submitting ? 'Procesando Entrada...' : 'Confirmar e Ingresar a Inventario'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Crear / Editar Proveedor */}
+      {isSupplierModalOpen && (
+        <div className="fixed inset-0 z-50 bg-scrim/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-surface-container-lowest w-full max-w-lg rounded-3xl p-6 shadow-cloud-ambient border border-surface-container/30 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-on-surface">
+                {editingSupplier ? 'Editar Proveedor' : 'Registrar Nuevo Proveedor'}
+              </h3>
+              <button
+                onClick={() => setIsSupplierModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+
+            {supError && (
+              <div className="mb-4 p-3 rounded-2xl bg-danger/10 border border-danger/20 text-danger text-xs font-semibold">
+                {supError}
+              </div>
+            )}
+
+            <form onSubmit={handleSupplierSubmit} className="flex flex-col gap-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    NIT o Cédula
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="ej. 860.000.222-1"
+                    value={supNit}
+                    onChange={(e) => setSupNit(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Teléfono
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="3104567890"
+                    value={supPhone}
+                    onChange={(e) => setSupPhone(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                  Razón Social / Empresa
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="ej. Alquería Productos Lácteos"
+                  value={supName}
+                  onChange={(e) => setSupName(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Nombre de Contacto
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Preventista / Asesor"
+                    value={supContact}
+                    onChange={(e) => setSupContact(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Correo Electrónico
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="pedidos@empresa.com"
+                    value={supEmail}
+                    onChange={(e) => setSupEmail(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Días de Visita
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="ej. Lunes y Jueves"
+                    value={supVisitDays}
+                    onChange={(e) => setSupVisitDays(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">
+                    Plazo de Pago (Días)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={supPaymentTerms}
+                    onChange={(e) => setSupPaymentTerms(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 mt-4">
+                <button
+                  type="button"
+                  onClick={() => setIsSupplierModalOpen(false)}
+                  className="px-4 py-2 rounded-full text-xs font-bold text-on-surface-variant hover:bg-surface-container-low"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={supSubmitting}
+                  className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all disabled:opacity-50"
+                >
+                  {supSubmitting ? 'Guardando...' : editingSupplier ? 'Guardar Cambios' : 'Crear Proveedor'}
                 </button>
               </div>
             </form>

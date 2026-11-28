@@ -364,4 +364,40 @@ export class PosService {
       },
     });
   }
+
+  async updateCustomer(
+    id: string,
+    dto: {
+      documentNumber?: string;
+      fullName?: string;
+      phone?: string;
+      address?: string;
+      creditLimit?: number;
+    },
+  ) {
+    const existing = await this.prisma.customers.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Cliente no encontrado');
+    }
+
+    if (dto.documentNumber && dto.documentNumber !== existing.document_number) {
+      const docTaken = await this.prisma.customers.findFirst({
+        where: { document_number: dto.documentNumber, NOT: { id } },
+      });
+      if (docTaken) {
+        throw new BadRequestException(`Ya existe otro cliente con el documento ${dto.documentNumber}`);
+      }
+    }
+
+    return this.prisma.customers.update({
+      where: { id },
+      data: {
+        ...(dto.documentNumber !== undefined && { document_number: dto.documentNumber }),
+        ...(dto.fullName !== undefined && { full_name: dto.fullName }),
+        ...(dto.phone !== undefined && { phone: dto.phone || null }),
+        ...(dto.address !== undefined && { address: dto.address || null }),
+        ...(dto.creditLimit !== undefined && { credit_limit: new Prisma.Decimal(dto.creditLimit) }),
+      },
+    });
+  }
 }

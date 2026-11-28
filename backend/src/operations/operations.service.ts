@@ -152,6 +152,24 @@ export class OperationsService {
     });
   }
 
+  async updateSupplier(id: string, dto: Partial<CreateSupplierDto>) {
+    const existing = await this.prisma.suppliers.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Proveedor no encontrado');
+
+    return this.prisma.suppliers.update({
+      where: { id },
+      data: {
+        ...(dto.nitOrId !== undefined && { nit_or_id: dto.nitOrId }),
+        ...(dto.companyName !== undefined && { company_name: dto.companyName }),
+        ...(dto.contactName !== undefined && { contact_name: dto.contactName || null }),
+        ...(dto.phone !== undefined && { phone: dto.phone }),
+        ...(dto.email !== undefined && { email: dto.email || null }),
+        ...(dto.visitDays !== undefined && { visit_days: dto.visitDays || null }),
+        ...(dto.paymentTermsDays !== undefined && { payment_terms_days: dto.paymentTermsDays }),
+      },
+    });
+  }
+
   // ==========================================
   // 3. COMPRAS Y ENTRADAS DE INVENTARIO
   // ==========================================
@@ -334,6 +352,23 @@ export class OperationsService {
         phone: dto.phone,
         hire_date: new Date(dto.hireDate),
         emergency_contact: dto.emergencyContact || null,
+      },
+    });
+  }
+
+  async updateEmployee(id: string, dto: Partial<CreateEmployeeDto>) {
+    const existing = await this.prisma.employees.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Colaborador no encontrado');
+
+    return this.prisma.employees.update({
+      where: { id },
+      data: {
+        ...(dto.documentNumber !== undefined && { document_number: dto.documentNumber }),
+        ...(dto.fullName !== undefined && { full_name: dto.fullName }),
+        ...(dto.position !== undefined && { position: dto.position }),
+        ...(dto.phone !== undefined && { phone: dto.phone }),
+        ...(dto.hireDate !== undefined && { hire_date: new Date(dto.hireDate) }),
+        ...(dto.emergencyContact !== undefined && { emergency_contact: dto.emergencyContact || null }),
       },
     });
   }

@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Patch,
   Get,
   Body,
   Param,
@@ -47,5 +48,11 @@ export class PosController {
   @Roles('ADMINISTRADOR', 'CAJERO')
   async createCustomer(@Body() dto: any) {
     return this.posService.createCustomer(dto);
+  }
+
+  @Patch('customers/:id')
+  @Roles('ADMINISTRADOR', 'CAJERO')
+  async updateCustomer(@Param('id') id: string, @Body() dto: any) {
+    return this.posService.updateCustomer(id, dto);
   }
 }

@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Patch, Param, Body, Get, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { UnlockPinDto } from './dto/unlock-pin.dto';
@@ -46,5 +46,12 @@ export class AuthController {
   @Roles('ADMINISTRADOR')
   async createUser(@Body() dto: CreateUserDto) {
     return this.authService.createUser(dto);
+  }
+
+  @Patch('users/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMINISTRADOR')
+  async updateUser(@Param('id') id: string, @Body() dto: any) {
+    return this.authService.updateUser(id, dto);
   }
 }

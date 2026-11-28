@@ -20,13 +20,14 @@ export const CustomersView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
 
-  // Modal Nuevo Cliente
+  // Modal Nuevo / Editar Cliente
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingCustomer, setEditingCustomer] = useState<CustomerItem | null>(null);
   const [documentNumber, setDocumentNumber] = useState<string>('');
   const [fullName, setFullName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
   const [address, setAddress] = useState<string>('');
-  const [creditLimit, setCreditLimit] = useState<number>(50000);
+  const [creditLimit, setCreditLimit] = useState<string>('50000');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,6 +48,28 @@ export const CustomersView: React.FC = () => {
     loadCustomers();
   }, [token]);
 
+  const openCreateModal = () => {
+    setEditingCustomer(null);
+    setDocumentNumber('');
+    setFullName('');
+    setPhone('');
+    setAddress('');
+    setCreditLimit('');
+    setError(null);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (c: CustomerItem) => {
+    setEditingCustomer(c);
+    setDocumentNumber(c.document_number);
+    setFullName(c.full_name);
+    setPhone(c.phone || '');
+    setAddress(c.address || '');
+    setCreditLimit(String(Number(c.credit_limit || 0)));
+    setError(null);
+    setIsModalOpen(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
@@ -54,27 +77,24 @@ export const CustomersView: React.FC = () => {
     try {
       setSubmitting(true);
       setError(null);
-      await apiClient.post(
-        '/pos/customers',
-        {
-          documentNumber,
-          fullName,
-          phone: phone || undefined,
-          address: address || undefined,
-          creditLimit: Number(creditLimit) || 0,
-        },
-        token,
-      );
+      const payload = {
+        documentNumber,
+        fullName,
+        phone: phone || undefined,
+        address: address || undefined,
+        creditLimit: Number(creditLimit) || 0,
+      };
+
+      if (editingCustomer) {
+        await apiClient.patch(`/pos/customers/${editingCustomer.id}`, payload, token);
+      } else {
+        await apiClient.post('/pos/customers', payload, token);
+      }
 
       setIsModalOpen(false);
-      setDocumentNumber('');
-      setFullName('');
-      setPhone('');
-      setAddress('');
-      setCreditLimit(50000);
       await loadCustomers();
     } catch (err: any) {
-      setError(err.message || 'Error al registrar cliente');
+      setError(err.message || 'Error al guardar cliente');
     } finally {
       setSubmitting(false);
     }
@@ -104,7 +124,7 @@ export const CustomersView: React.FC = () => {
         </div>
 
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={openCreateModal}
           className="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-cloud-hover hover:bg-primary transition-all flex items-center gap-2"
         >
           <span className="material-symbols-outlined text-[18px]">person_add</span>
@@ -175,7 +195,7 @@ export const CustomersView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-6">
+                  <div className="flex items-center gap-4">
                     <div className="text-right">
                       <div className="text-xs">
                         <span className="text-on-surface-variant">Deuda actual: </span>
@@ -187,6 +207,13 @@ export const CustomersView: React.FC = () => {
                         Cupo: ${creditLimitVal.toLocaleString('es-CO')} (Disp: ${availableCredit.toLocaleString('es-CO')})
                       </div>
                     </div>
+                    <button
+                      onClick={() => openEditModal(c)}
+                      className="px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-bold transition-all flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">edit</span>
+                      <span>Editar</span>
+                    </button>
                   </div>
                 </div>
               );
@@ -200,7 +227,9 @@ export const CustomersView: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-scrim/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-surface-container-lowest w-full max-w-lg rounded-3xl p-6 shadow-cloud-ambient border border-surface-container/30">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-on-surface">Registrar Nuevo Cliente</h3>
+              <h3 className="text-lg font-bold text-on-surface">
+                {editingCustomer ? 'Editar Cliente' : 'Registrar Nuevo Cliente'}
+              </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center justify-center"
@@ -279,9 +308,10 @@ export const CustomersView: React.FC = () => {
                 <input
                   type="number"
                   min="0"
-                  step="5000"
+                  step="1000"
+                  placeholder="ej. 50000"
                   value={creditLimit}
-                  onChange={(e) => setCreditLimit(Number(e.target.value))}
+                  onChange={(e) => setCreditLimit(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-2xl bg-surface-container-low border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
               </div>

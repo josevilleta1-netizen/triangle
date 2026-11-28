@@ -12,10 +12,10 @@ interface CartItem {
 
 interface Customer {
   id: string;
-  fullName: string;
-  documentNumber: string | null;
-  creditLimit: number;
-  currentDebt: number;
+  full_name: string;
+  document_number: string | null;
+  credit_limit: number | string;
+  current_debt: number | string;
 }
 
 export const PosTerminalView: React.FC = () => {
@@ -164,8 +164,8 @@ export const PosTerminalView: React.FC = () => {
         saleNumber: result.saleNumber,
         createdAt: result.createdAt,
         cashierName: user?.fullName || user?.username || 'Cajero',
-        customerName: customerObj?.fullName,
-        customerDoc: customerObj?.documentNumber || undefined,
+        customerName: customerObj?.full_name,
+        customerDoc: customerObj?.document_number || undefined,
         items: cart.map((item) => ({
           name: item.product.name,
           quantity: item.quantity,
@@ -309,11 +309,14 @@ export const PosTerminalView: React.FC = () => {
             className="w-full px-3 py-1.5 rounded-xl bg-surface-container border border-surface-container text-xs text-on-surface font-semibold focus:outline-none"
           >
             <option value="">Consumidor Final (Ocasional)</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.fullName} {c.creditLimit > 0 && `(Cupo: $${c.creditLimit.toLocaleString('es-CO')})`}
-              </option>
-            ))}
+            {customers.map((c) => {
+              const limit = Number(c.credit_limit || 0);
+              return (
+                <option key={c.id} value={c.id}>
+                  {c.full_name} {limit > 0 ? `(Cupo: $${limit.toLocaleString('es-CO')})` : ''}
+                </option>
+              );
+            })}
           </select>
         </div>
 
